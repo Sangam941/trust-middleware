@@ -1,0 +1,167 @@
+{
+  "entities": {
+    "users": {
+      "title": "User",
+      "description": "System user with specific role, setup during registration.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Auth UID" },
+        "email": { "type": "string", "format": "email", "description": "Email address" },
+        "role": { "type": "string", "enum": ["agent", "merchant", "institution"], "description": "Access control role" },
+        "fullName": { "type": "string", "description": "User display name" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp" }
+      },
+      "required": ["uid", "email", "role", "fullName", "createdAt", "updatedAt"]
+    },
+    "merchants": {
+      "title": "Merchant",
+      "description": "Onboarded micron-merchant profile containing core identification details.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Document ID" },
+        "userId": { "type": "string", "description": "Linked merchant user ID if signed up" },
+        "fullName": { "type": "string", "description": "Full business owner name" },
+        "phoneNumber": { "type": "string", "description": "Contact number" },
+        "citizenshipNumber": { "type": "string", "description": "National identification number" },
+        "location": { "type": "string", "description": "Geo/physical address location" },
+        "businessType": { "type": "string", "description": "Industry category e.g. Retail, Food" },
+        "agentId": { "type": "string", "description": "UID of agent who registered this merchant" },
+        "totalScore": { "type": "number", "description": "Current calculated engine Trust Score" },
+        "status": { "type": "string", "enum": ["Excellent", "Good", "Moderate", "High Risk"], "description": "Calculated tier" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Onboard date" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last calculations updated" }
+      },
+      "required": ["id", "fullName", "phoneNumber", "citizenshipNumber", "location", "businessType", "agentId", "totalScore", "status", "createdAt", "updatedAt"]
+    },
+    "trust_scores": {
+      "title": "TrustScore",
+      "description": "Detailed multi-dimensional trust scoring variables and calculations.",
+      "type": "object",
+      "properties": {
+        "merchantId": { "type": "string", "description": "Reference merchant ID" },
+        "financialBehavior": { "type": "number", "description": "Calculated from bills, receipts" },
+        "communityTrust": { "type": "number", "description": "Calculated from supplier references and trust weights" },
+        "businessActivity": { "type": "number", "description": "Calculated from transactions count" },
+        "behavioralProfile": { "type": "number", "description": "Calculated from test scorecard" },
+        "totalScore": { "type": "number", "description": "Aggregation out of 100" },
+        "history": { "type": "array", "description": "Bound historical data points for dashboard visualization" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Timestamp of computation" }
+      },
+      "required": ["merchantId", "financialBehavior", "communityTrust", "businessActivity", "behavioralProfile", "totalScore", "updatedAt"]
+    },
+    "receipts": {
+      "title": "Receipt",
+      "description": "Extracted transaction bills verifying business cash flow and turnover.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique bill/receipt ID" },
+        "merchantId": { "type": "string", "description": "Reference merchant ID" },
+        "amount": { "type": "number", "description": "Transaction volume transaction sum" },
+        "date": { "type": "string", "description": "Receipt issued date" },
+        "vendorName": { "type": "string", "description": "Supplier/Vendor source name" },
+        "imageUrl": { "type": "string", "description": "Simulated uploaded receipt JPG URL" },
+        "extracted": { "type": "boolean", "description": "Mock OCR extraction flag" },
+        "agentId": { "type": "string", "description": "Agent who scanned" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Filing timestamp" }
+      },
+      "required": ["id", "merchantId", "amount", "date", "vendorName", "extracted", "agentId", "createdAt"]
+    },
+    "utility_records": {
+      "title": "UtilityRecord",
+      "description": "Merchant regular payment check metrics for electricity, water, and internet.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Document reference ID" },
+        "merchantId": { "type": "string", "description": "Reference merchant" },
+        "electricity": { "type": "string", "enum": ["consistent", "average", "irregular"], "description": "Power grid regularity" },
+        "water": { "type": "string", "enum": ["consistent", "average", "irregular"], "description": "Water service billing profile" },
+        "internet": { "type": "string", "enum": ["consistent", "average", "irregular"], "description": "Internet bandwidth billing profile" },
+        "agentId": { "type": "string", "description": "Scribe agent" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Scribe date" }
+      },
+      "required": ["id", "merchantId", "electricity", "water", "internet", "agentId", "createdAt"]
+    },
+    "behavioral_assessments": {
+      "title": "BehavioralAssessment",
+      "description": "Standard psychometric behavioral discipline credit profiling results.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Document ID" },
+        "merchantId": { "type": "string", "description": "Reference merchant" },
+        "disciplineScore": { "type": "number", "description": "Financial discipline score 0-25" },
+        "repaymentScore": { "type": "number", "description": "Repayment commitment score 0-25" },
+        "planningScore": { "type": "number", "description": "Business direction score 0-25" },
+        "riskScore": { "type": "number", "description": "Risk profile score 0-25" },
+        "totalScore": { "type": "number", "description": "Sum score out of 100" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Assessment date" }
+      },
+      "required": ["id", "merchantId", "disciplineScore", "repaymentScore", "planningScore", "riskScore", "totalScore", "createdAt"]
+    },
+    "community_references": {
+      "title": "CommunityReference",
+      "description": "Locally asserted supplier weights certifying social standing.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Reference ID" },
+        "merchantId": { "type": "string", "description": "Merchant index" },
+        "supplierName": { "type": "string", "description": "Trusted vendor/supplier name" },
+        "distributorName": { "type": "string", "description": "Affiliated local distributor name" },
+        "communityReference": { "type": "string", "description": "Local community leader name or vouch text" },
+        "weight": { "type": "number", "description": "Mock rating trust score bias 0-100" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Reference insertion timestamp" }
+      },
+      "required": ["id", "merchantId", "supplierName", "distributorName", "communityReference", "weight", "createdAt"]
+    },
+    "loan_reviews": {
+      "title": "LoanReview",
+      "description": "Credit underwriting records created by banks and micro-finances.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Review log ID" },
+        "merchantId": { "type": "string", "description": "Merchants ID under study" },
+        "institutionId": { "type": "string", "description": "UID of the reviewing institution officer" },
+        "institutionName": { "type": "string", "description": "Name of the reviewing institution" },
+        "status": { "type": "string", "enum": ["Eligible", "Review Required", "High Risk"], "description": "Underwriting decision" },
+        "confidence": { "type": "number", "description": "Underwriting confidence indicator percent" },
+        "notes": { "type": "string", "description": "Reviewer notes" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Filing date" }
+      },
+      "required": ["id", "merchantId", "institutionId", "institutionName", "status", "confidence", "notes", "createdAt"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "users",
+      "description": "User attributes database index"
+    },
+    "merchants/{merchantId}": {
+      "schema": "merchants",
+      "description": "Merchant general information card"
+    },
+    "trust_scores/{scoreId}": {
+      "schema": "trust_scores",
+      "description": "Computed modular scoring breakdowns"
+    },
+    "receipts/{receiptId}": {
+      "schema": "receipts",
+      "description": "Financial records ledger"
+    },
+    "utility_records/{recordId}": {
+      "schema": "utility_records",
+      "description": "Reliability stats"
+    },
+    "behavioral_assessments/{assessmentId}": {
+      "schema": "behavioral_assessments",
+      "description": "Qualitative credit evaluations"
+    },
+    "community_references/{referenceId}": {
+      "schema": "community_references",
+      "description": "Social mapping structures"
+    },
+    "loan_reviews/{reviewId}": {
+      "schema": "loan_reviews",
+      "description": "Bank reviews ledger"
+    }
+  }
+}

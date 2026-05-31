@@ -1,0 +1,147 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reuseable global helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function getUserRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isAgent() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && getUserRole() == 'agent';
+    }
+
+    function isInstitution() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && getUserRole() == 'institution';
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Schema Validation Helpers
+    function isValidUser(data) {
+      return data.uid is string && data.fullName is string && data.fullName.size() <= 200 &&
+             data.email is string && data.email.size() <= 200 &&
+             data.role in ['agent', 'merchant', 'institution'];
+    }
+
+    function isValidMerchant(data) {
+      return data.id is string && data.fullName is string && data.fullName.size() <= 200 &&
+             data.phoneNumber is string && data.phoneNumber.size() <= 50 &&
+             data.citizenshipNumber is string && data.citizenshipNumber.size() <= 100 &&
+             data.location is string && data.location.size() <= 300 &&
+             data.businessType is string && data.businessType.size() <= 150 &&
+             data.agentId is string && data.totalScore is number &&
+             data.status in ['Excellent', 'Good', 'Moderate', 'High Risk'];
+    }
+
+    function isValidTrustScore(data) {
+      return data.merchantId is string && 
+             data.financialBehavior is number && 
+             data.communityTrust is number && 
+             data.businessActivity is number && 
+             data.behavioralProfile is number && 
+             data.totalScore is number;
+    }
+
+    function isValidReceipt(data) {
+      return data.id is string && data.merchantId is string &&
+             data.amount is number && data.date is string &&
+             data.vendorName is string && data.vendorName.size() <= 200 &&
+             data.extracted is bool && data.agentId is string;
+    }
+
+    function isValidUtilityRecord(data) {
+      return data.id is string && data.merchantId is string &&
+             data.electricity in ['consistent', 'average', 'irregular'] &&
+             data.water in ['consistent', 'average', 'irregular'] &&
+             data.internet in ['consistent', 'average', 'irregular'] &&
+             data.agentId is string;
+    }
+
+    function isValidBehavioralAssessment(data) {
+      return data.id is string && data.merchantId is string &&
+             data.disciplineScore is number && data.repaymentScore is number &&
+             data.planningScore is number && data.riskScore is number &&
+             data.totalScore is number;
+    }
+
+    function isValidCommunityReference(data) {
+      return data.id is string && data.merchantId is string &&
+             data.supplierName is string && data.supplierName.size() <= 200 &&
+             data.distributorName is string && data.distributorName.size() <= 200 &&
+             data.communityReference is string && data.communityReference.size() <= 1000 &&
+             data.weight is number;
+    }
+
+    function isValidLoanReview(data) {
+      return data.id is string && data.merchantId is string &&
+             data.institutionId is string && data.institutionName is string &&
+             data.status in ['Eligible', 'Review Required', 'High Risk'] &&
+             data.confidence is number && data.notes is string;
+    }
+
+    // Rules for each collection
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.auth.uid == userId && isValidUser(request.resource.data);
+      allow update: if isSignedIn() && request.auth.uid == userId && isValidUser(request.resource.data) && (request.resource.data.role == resource.data.role); // Role immutable
+    }
+
+    match /merchants/{merchantId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(merchantId) && isValidMerchant(request.resource.data);
+      allow update, delete: if isSignedIn() && isValidId(merchantId) && (isAgent() || isOwner(resource.data.userId)) && isValidMerchant(request.resource.data);
+    }
+
+    match /trust_scores/{scoreId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(scoreId) && isValidTrustScore(request.resource.data);
+      allow update, delete: if isSignedIn() && isValidId(scoreId) && (isAgent() || isOwner(request.resource.data.userId)) && isValidTrustScore(request.resource.data);
+    }
+
+    match /receipts/{receiptId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(receiptId) && isValidReceipt(request.resource.data);
+      allow update, delete: if isSignedIn() && isValidId(receiptId) && (isAgent() || isOwner(request.resource.data.userId)) && isValidReceipt(request.resource.data);
+    }
+
+    match /utility_records/{recordId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(recordId) && isValidUtilityRecord(request.resource.data);
+      allow update, delete: if isSignedIn() && isValidId(recordId) && (isAgent() || isOwner(resource.data.userId)) && isValidUtilityRecord(request.resource.data);
+    }
+
+    match /behavioral_assessments/{assessmentId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(assessmentId) && isValidBehavioralAssessment(request.resource.data);
+      allow update, delete: if isSignedIn() && isValidId(assessmentId) && (isAgent() || isOwner(resource.data.userId)) && isValidBehavioralAssessment(request.resource.data);
+    }
+
+    match /community_references/{referenceId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(referenceId) && isValidCommunityReference(request.resource.data);
+      allow update, delete: if isSignedIn() && isValidId(referenceId) && (isAgent() || isOwner(resource.data.userId)) && isValidCommunityReference(request.resource.data);
+    }
+
+    match /loan_reviews/{reviewId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(reviewId) && isInstitution() && isValidLoanReview(request.resource.data);
+      allow update, delete: if isSignedIn() && isValidId(reviewId) && isInstitution() && isValidLoanReview(request.resource.data);
+    }
+  }
+}
